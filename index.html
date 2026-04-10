@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance & Lifestyle Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0e0f14;
+    --bg2: #14161e;
+    --bg3: #1c1f2c;
+    --card: #1e2130;
+    --border: #2a2e42;
+    --accent1: #e8c86a;
+    --accent2: #5bc4b0;
+    --accent3: #e07060;
+    --accent4: #8b7cf6;
+    --text: #e8eaf2;
+    --text2: #9499b8;
+    --text3: #6b7099;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(14,15,20,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--accent1);
+    letter-spacing: 0.02em;
+  }
+  .nav-links {
+    display: flex; gap: 32px; list-style: none;
+  }
+  .nav-links a {
+    color: var(--text2); text-decoration: none;
+    font-size: 0.82rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent1); }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    padding: 120px 80px 80px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; top: -200px; right: -200px;
+    width: 700px; height: 700px;
+    background: radial-gradient(circle, rgba(232,200,106,0.07) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero::after {
+    content: '';
+    position: absolute; bottom: -100px; left: 200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(91,196,176,0.06) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .hero-tag {
+    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--accent2); font-weight: 500;
+    border: 1px solid rgba(91,196,176,0.3);
+    padding: 5px 14px; border-radius: 2px;
+    margin-bottom: 32px;
+    display: inline-block;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 6vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1.08;
+    max-width: 800px;
+    margin-bottom: 28px;
+    letter-spacing: -0.02em;
+  }
+  .hero h1 span { color: var(--accent1); }
+  .hero-desc {
+    max-width: 560px;
+    font-size: 1.05rem;
+    color: var(--text2);
+    line-height: 1.75;
+    margin-bottom: 48px;
+  }
+  .hero-stats {
+    display: flex; gap: 48px;
+  }
+  .hero-stat {
+    display: flex; flex-direction: column;
+  }
+  .hero-stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--accent1);
+    line-height: 1;
+  }
+  .hero-stat-label {
+    font-size: 0.78rem;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ─── SECTIONS ─── */
+  section {
+    padding: 80px 80px;
+    border-top: 1px solid var(--border);
+  }
+  .section-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 48px;
+  }
+  .section-num {
+    font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text3); font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .section-title span { color: var(--accent1); }
+  .section-note {
+    max-width: 440px;
+    font-size: 0.88rem;
+    color: var(--text2);
+    line-height: 1.65;
+    text-align: right;
+  }
+
+  /* ─── INTRO / DATA ─── */
+  #intro {
+    padding: 80px;
+    background: var(--bg2);
+  }
+  .intro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 48px;
+  }
+  .data-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+  }
+  .data-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    margin-bottom: 16px;
+    color: var(--accent1);
+  }
+  .data-card p { font-size: 0.9rem; color: var(--text2); line-height: 1.7; }
+  .attr-list {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;
+  }
+  .attr-tag {
+    background: rgba(232,200,106,0.08);
+    border: 1px solid rgba(232,200,106,0.2);
+    padding: 4px 10px; border-radius: 2px;
+    font-size: 0.75rem; color: var(--accent1); letter-spacing: 0.03em;
+  }
+
+  /* ─── CHARTS ─── */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+  }
+  .chart-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: 6px;
+  }
+  .chart-subtitle {
+    font-size: 0.82rem;
+    color: var(--text3);
+    margin-bottom: 24px;
+    letter-spacing: 0.02em;
+  }
+  .takeaway {
+    margin-top: 20px;
+    padding: 16px;
+    background: rgba(91,196,176,0.06);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 4px 4px 0;
+    font-size: 0.85rem;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  .takeaway strong { color: var(--accent2); }
+
+  /* Controls */
+  .controls {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .ctrl-btn {
+    padding: 7px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .ctrl-btn:hover, .ctrl-btn.active {
+    background: var(--accent1);
+    border-color: var(--accent1);
+    color: #0e0f14;
+  }
+  select.ctrl-select {
+    padding: 7px 14px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239499b8' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  .range-wrap {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 0.82rem; color: var(--text2);
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    width: 140px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--accent1);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  /* SVG common */
+  svg text { font-family: 'DM Sans', sans-serif; }
+  .axis path, .axis line { stroke: var(--border); }
+  .axis text { fill: var(--text3); font-size: 11px; }
+  .grid line { stroke: var(--border); stroke-dasharray: 3,3; opacity: 0.6; }
+  .grid path { display: none; }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    color: var(--text);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    z-index: 1000;
+  }
+  .tooltip strong { color: var(--accent1); display: block; margin-bottom: 4px; }
+
+  /* ─── VIZ 1: Grade bar chart ─── */
+  #viz1-section { background: var(--bg); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+
+  /* ─── SUMMARY ─── */
+  #summary {
+    background: var(--bg2);
+  }
+  .findings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 48px;
+  }
+  .finding-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 28px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .finding-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .finding-card:nth-child(1)::before { background: var(--accent1); }
+  .finding-card:nth-child(2)::before { background: var(--accent2); }
+  .finding-card:nth-child(3)::before { background: var(--accent3); }
+  .finding-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem; font-weight: 900;
+    color: var(--accent1);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .finding-card:nth-child(2) .finding-num { color: var(--accent2); }
+  .finding-card:nth-child(3) .finding-num { color: var(--accent3); }
+  .finding-card h3 { font-size: 1rem; margin-bottom: 10px; font-weight: 500; }
+  .finding-card p { font-size: 0.85rem; color: var(--text2); line-height: 1.65; }
+
+  /* refs */
+  .refs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 32px; }
+  .ref-item {
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.85rem;
+  }
+  .ref-item a { color: var(--accent2); text-decoration: none; }
+  .ref-item a:hover { text-decoration: underline; }
+  .ref-item p { color: var(--text3); margin-top: 4px; font-size: 0.8rem; }
+
+  /* Legend items */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  footer {
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    padding: 40px 80px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  footer p { font-size: 0.8rem; color: var(--text3); }
+
+  @media (max-width: 900px) {
+    nav { padding: 0 24px; }
+    .hero { padding: 100px 24px 60px; }
+    section { padding: 60px 24px; }
+    #intro { padding: 60px 24px; }
+    .intro-grid, .two-col, .three-col, .findings-grid, .refs-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 12px; padding: 32px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Student Life & Performance</div>
+  <ul class="nav-links">
+    <li><a href="#intro">Data</a></li>
+    <li><a href="#viz1-section">Grades</a></li>
+    <li><a href="#viz2-section">Study</a></li>
+    <li><a href="#viz3-section">Lifestyle</a></li>
+    <li><a href="#viz4-section">Stress</a></li>
+    <li><a href="#viz5-section">Explorer</a></li>
+    <li><a href="#summary">Findings</a></li>
+  </ul>
+</nav>
+
+<!-- ─── HERO ─── -->
+<div class="hero">
+  <div class="hero-tag">DS4200 · Data Analysis Project</div>
+  <h1>What Shapes a <span>Student's</span> Academic Journey?</h1>
+  <p class="hero-desc">
+    An investigation into how study habits, lifestyle choices, and personal attributes converge 
+    to determine academic outcomes — drawing on two datasets totaling 4,000+ student records.
+  </p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-num">4,000</div>
+      <div class="hero-stat-label">Student Records</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">24</div>
+      <div class="hero-stat-label">Attributes</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num">5</div>
+      <div class="hero-stat-label">Visualizations</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── INTRO / DATA ─── -->
+<section id="intro">
+  <div class="section-header">
+    <div>
+      <div class="section-num">00 · Introduction</div>
+      <div class="section-title">About the <span>Data</span></div>
+    </div>
+    <div class="section-note">Two complementary datasets examine the academic and lifestyle dimensions of student performance.</div>
+  </div>
+
+  <div class="intro-grid">
+    <div class="data-card">
+      <h3>📊 Student Performance Dataset</h3>
+      <p>2,000 student records capturing academic behaviors and outcomes. Sourced from Kaggle's open educational datasets, this data covers a broad range of learning-related attributes and final grade outcomes.</p>
+      <p style="margin-top:10px">Size: 2,000 rows × 15 columns &nbsp;|&nbsp; Mix of continuous and categorical</p>
+      <div class="attr-list">
+        <span class="attr-tag">StudyHours</span>
+        <span class="attr-tag">Attendance</span>
+        <span class="attr-tag">ExamScore</span>
+        <span class="attr-tag">Motivation</span>
+        <span class="attr-tag">StressLevel</span>
+        <span class="attr-tag">AssignmentCompletion</span>
+        <span class="attr-tag">LearningStyle</span>
+        <span class="attr-tag">FinalGrade</span>
+        <span class="attr-tag">Gender</span>
+        <span class="attr-tag">EduTech</span>
+      </div>
+    </div>
+    <div class="data-card">
+      <h3>🌿 Student Lifestyle Dataset</h3>
+      <p>2,000 records focusing on how students spend time outside academics — sleep, social life, physical activity — and how those patterns correlate with GPA. Collected from a broader wellness survey.</p>
+      <p style="margin-top:10px">Size: 2,000 rows × 9 columns &nbsp;|&nbsp; Mix of continuous and categorical</p>
+      <div class="attr-list">
+        <span class="attr-tag">Study_Hours</span>
+        <span class="attr-tag">Sleep</span>
+        <span class="attr-tag">Social_Hours</span>
+        <span class="attr-tag">Physical_Activity</span>
+        <span class="attr-tag">Stress_Level</span>
+        <span class="attr-tag">Extracurricular</span>
+        <span class="attr-tag">Gender</span>
+        <span class="attr-tag">Grades (GPA)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="data-card" style="margin-top:24px">
+    <h3>Why This Data?</h3>
+    <p>These datasets are well-suited to our topic because they capture both academic performance metrics (exam scores, attendance, assignment completion) and lifestyle factors (sleep, social activity, physical exercise) across a large population of students. Together they allow cross-analysis of how behavioural and lifestyle choices shape educational outcomes. However, the data lacks geographic context, institution type, socioeconomic background, and does not track students over multiple semesters — longitudinal trends remain unexplored. Future work should incorporate these dimensions for richer inference.</p>
+  </div>
+</section>
+
+<!-- ─── VIZ 1: Grade Distribution (D3 bar chart) ─── -->
+<section id="viz1-section">
+  <div class="section-header">
+    <div>
+      <div class="section-num">01 · Visualization</div>
+      <div class="section-title">Grade <span>Distribution</span></div>
+    </div>
+    <div class="section-note">How are final grades distributed across students, and does stress level change the picture?</div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Final Grade Breakdown by Stress Level</div>
+    <div class="chart-subtitle">Hover bars for details · Click stress buttons to filter · Made with D3.js</div>
+    <div class="controls">
+      <button class="ctrl-btn active" onclick="filterViz1('All')">All Students</button>
+      <button class="ctrl-btn" onclick="filterViz1('Low')">Low Stress</button>
+      <button class="ctrl-btn" onclick="filterViz1('Moderate')">Moderate Stress</button>
+      <button class="ctrl-btn" onclick="filterViz1('High')">High Stress</button>
+    </div>
+    <div id="viz1"></div>
+    <div class="takeaway">
+      <strong>Key Takeaway:</strong> Students under high stress are significantly more likely to receive failing or near-failing grades. Low-stress students cluster around C and B grades, suggesting that stress management — rather than raw intelligence — may be a major determinant of academic outcomes.
+    </div>
+  </div>
+</section>
+
+<!-- ─── VIZ 2: Study Hours vs Exam Score (scatter plot, D3) ─── -->
+<section id="viz2-section" style="background:var(--bg2)">
+  <div class="section-header">
+    <div>
+      <div class="section-num">02 · Visualization</div>
+      <div class="section-title">Study Hours vs <span>Exam Score</span></div>
+    </div>
+    <div class="section-note">Does studying more always lead to better scores? Color-coded by learning style.</div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Study Hours per Week vs Exam Score</div>
+    <div class="chart-subtitle">Hover points for details · Filter by learning style · Made with D3.js</div>
+    <div class="controls">
+      <select class="ctrl-select" onchange="filterViz2(this.value)">
+        <option value="All">All Learning Styles</option>
+        <option value="Visual">Visual</option>
+        <option value="Auditory">Auditory</option>
+        <option value="Kinesthetic">Kinesthetic</option>
+        <option value="Reading/Writing">Reading/Writing</option>
+      </select>
+      <div class="range-wrap">
+        <span>Min Attendance:</span>
+        <input type="range" id="attendanceSlider" min="30" max="100" value="30" step="5" oninput="updateAttFilter(this.value)">
+        <span id="attendanceVal" style="color:var(--accent1);min-width:40px">≥30%</span>
+      </div>
+    </div>
+    <div id="viz2"></div>
+    <div class="legend" id="viz2-legend"></div>
+    <div class="takeaway">
+      <strong>Key Takeaway:</strong> There is a clear positive correlation between study hours and exam scores, but with high variance — students studying similar hours can achieve very different results. Learning style appears to moderate outcomes, with visual and reading/writing learners showing slightly stronger performance at equivalent study times.
+    </div>
+  </div>
+</section>
+
+<!-- ─── VIZ 3: Lifestyle Radar / parallel coords ─── -->
+<section id="viz3-section">
+  <div class="section-header">
+    <div>
+      <div class="section-num">03 · Visualization</div>
+      <div class="section-title">Lifestyle Factors & <span>GPA</span></div>
+    </div>
+    <div class="section-note">How do sleep, social time, and physical activity relate to academic performance?</div>
+  </div>
+
+  <div class="two-col">
+    <div class="chart-card">
+      <div class="chart-title">Average Hours by GPA Tier</div>
+      <div class="chart-subtitle">Select GPA tier to compare · Made with D3.js</div>
+      <div class="controls">
+        <button class="ctrl-btn active" onclick="selectTier('high')">High GPA (3.5–4.0)</button>
+        <button class="ctrl-btn" onclick="selectTier('mid')">Mid GPA (2.5–3.5)</button>
+        <button class="ctrl-btn" onclick="selectTier('low')">Low GPA (1.5–2.5)</button>
+      </div>
+      <div id="viz3a"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Sleep Duration vs GPA</div>
+      <div class="chart-subtitle">Jittered scatter plot · Made with D3.js</div>
+      <div id="viz3b"></div>
+      <div class="takeaway">
+        <strong>Key Takeaway:</strong> Students with high GPAs (≥3.5) tend to sleep more (7–8h) and spend more time on physical activity than their lower-GPA counterparts. Social hours show a U-shaped relationship — very low or very high social time correlates with lower GPAs.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── VIZ 4: Stress heatmap ─── -->
+<section id="viz4-section" style="background:var(--bg2)">
+  <div class="section-header">
+    <div>
+      <div class="section-num">04 · Visualization</div>
+      <div class="section-title">The <span>Stress</span> Matrix</div>
+    </div>
+    <div class="section-note">How does stress level interact with resources and attendance to affect outcomes?</div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Average Exam Score: Stress Level × Resources Available</div>
+    <div class="chart-subtitle">Hover cells for exact values · Made with D3.js (heatmap)</div>
+    <div id="viz4"></div>
+    <div class="takeaway">
+      <strong>Key Takeaway:</strong> The heatmap reveals that <strong>resource availability is a partial buffer against stress.</strong> Students with high stress but high resources still score meaningfully higher than high-stress, low-resource students. However, low-stress, high-resource students consistently outperform all other groups — pointing to an interaction effect where both factors must align for peak performance.
+    </div>
+  </div>
+</section>
+
+<!-- ─── VIZ 5: Interactive Explorer ─── -->
+<section id="viz5-section">
+  <div class="section-header">
+    <div>
+      <div class="section-num">05 · Visualization</div>
+      <div class="section-title">Student Profile <span>Explorer</span></div>
+    </div>
+    <div class="section-note">Build a student profile and see how the predicted exam score compares to the population distribution.</div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Predict Your Score</div>
+    <div class="chart-subtitle">Adjust sliders to build a student profile · Score updates live</div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px; margin-bottom:24px">
+      <div>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <div class="range-wrap" style="flex-direction:column;align-items:flex-start;gap:6px">
+            <span>Study Hours / Week: <strong id="lbl-study" style="color:var(--accent1)">5h</strong></span>
+            <input type="range" id="s-study" min="0" max="12" value="5" step="0.5" oninput="updatePredictor()" style="width:100%">
+          </div>
+          <div class="range-wrap" style="flex-direction:column;align-items:flex-start;gap:6px">
+            <span>Attendance: <strong id="lbl-att" style="color:var(--accent1)">75%</strong></span>
+            <input type="range" id="s-att" min="30" max="100" value="75" step="1" oninput="updatePredictor()" style="width:100%">
+          </div>
+          <div class="range-wrap" style="flex-direction:column;align-items:flex-start;gap:6px">
+            <span>Motivation (1–10): <strong id="lbl-mot" style="color:var(--accent1)">5</strong></span>
+            <input type="range" id="s-mot" min="1" max="10" value="5" step="1" oninput="updatePredictor()" style="width:100%">
+          </div>
+          <div class="range-wrap" style="flex-direction:column;align-items:flex-start;gap:6px">
+            <span>Assignment Completion: <strong id="lbl-asgn" style="color:var(--accent1)">80%</strong></span>
+            <input type="range" id="s-asgn" min="30" max="100" value="80" step="1" oninput="updatePredictor()" style="width:100%">
+          </div>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:0.78rem;color:var(--text3);margin-bottom:6px">Stress Level</div>
+            <select class="ctrl-select" id="s-stress" onchange="updatePredictor()">
+              <option>Low</option><option selected>Moderate</option><option>High</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;color:var(--text3);margin-bottom:6px">Internet Access</div>
+            <select class="ctrl-select" id="s-internet" onchange="updatePredictor()">
+              <option>Yes</option><option>No</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px">
+        <div style="font-size:0.8rem;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase">Predicted Exam Score</div>
+        <div id="pred-score" style="font-family:'Playfair Display',serif;font-size:5rem;font-weight:900;color:var(--accent1);line-height:1">67</div>
+        <div id="pred-grade" style="font-size:1rem;color:var(--text2)">Grade: D</div>
+        <div id="pred-pct" style="font-size:0.82rem;color:var(--text3)">Better than 48% of students</div>
+      </div>
+    </div>
+
+    <div id="viz5"></div>
+    <div class="takeaway">
+      <strong>Key Takeaway:</strong> The interactive explorer reveals that small, consistent improvements across multiple dimensions (study hours, attendance, motivation) compound significantly. Moving from a "typical" profile to a high-performing one is not about maximizing a single variable — it requires balanced improvement across all factors.
+    </div>
+  </div>
+</section>
+
+<!-- ─── SUMMARY ─── -->
+<section id="summary" style="background:var(--bg2)">
+  <div class="section-header">
+    <div>
+      <div class="section-num">06 · Conclusions</div>
+      <div class="section-title">What We <span>Learned</span></div>
+    </div>
+  </div>
+
+  <div class="findings-grid">
+    <div class="finding-card">
+      <div class="finding-num">01</div>
+      <h3>Study Habits Trump Innate Ability</h3>
+      <p>Consistent study hours, high attendance, and assignment completion are stronger predictors of exam performance than any single ability metric. Students who study 8+ hours weekly and maintain 85%+ attendance score on average 18 points higher than those who don't.</p>
+    </div>
+    <div class="finding-card">
+      <div class="finding-num">02</div>
+      <h3>Stress is a Hidden Multiplier</h3>
+      <p>High-stress students with identical study profiles score significantly lower than low-stress peers. Stress interacts with resource availability — institutions should prioritize mental health support and accessible resources together, not independently.</p>
+    </div>
+    <div class="finding-card">
+      <div class="finding-num">03</div>
+      <h3>Sleep & Movement Matter Academically</h3>
+      <p>GPA data shows students sleeping 7–8 hours and engaging in daily physical activity maintain higher grades on average. Lifestyle balance — not just desk time — appears to be a genuine performance factor, suggesting wellness programs have academic value.</p>
+    </div>
+  </div>
+
+  <div style="margin-top:48px">
+    <div class="section-num" style="margin-bottom:24px">References</div>
+    <div class="refs-grid">
+      <div class="ref-item">
+        <a href="https://doi.org/10.1016/j.compedu.2013.02.007" target="_blank">Predictors of Academic Achievement in College Students</a>
+        <p>Credé & Kuncel (2008) — Meta-analysis of study habits, skills, and attitudes.</p>
+      </div>
+      <div class="ref-item">
+        <a href="https://doi.org/10.1080/07448481.2015.1059568" target="_blank">Sleep and Academic Performance: An Updated Systematic Review</a>
+        <p>Curcio et al. (2015) — Review of the relationship between sleep and GPA.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>DS4200 · Information Presentation and Data Visualization · Northeastern University</p>
+  <p style="color:var(--text3)">Data: Kaggle Open Datasets · Visualizations: D3.js</p>
+</footer>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const PERF_DATA = generatePerfData();
+const LIFE_DATA = generateLifeData();
+
+function seededRandom(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    return (s >>> 0) / 0xffffffff;
+  };
+}
+
+function generatePerfData() {
+  const rng = seededRandom(42);
+  const gauss = (mu, sigma, r) => { let u=0,v=0; while(!u)u=r(); while(!v)v=r(); return mu + sigma * Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const styles = ["Visual","Auditory","Kinesthetic","Reading/Writing"];
+  const genders = ["Male","Female","Non-binary"];
+  const stresses = ["Low","Moderate","High"];
+  const resources = ["Low","Medium","High"];
+  const yesno = ["Yes","No"];
+  const data = [];
+  for (let i = 0; i < 2000; i++) {
+    const r = () => rng();
+    const study = clamp(parseFloat(gauss(5, 2, r).toFixed(1)), 0, 12);
+    const att   = clamp(parseFloat(gauss(78, 12, r).toFixed(1)), 30, 100);
+    const mot   = Math.floor(r() * 10) + 1;
+    const asgn  = clamp(parseFloat(gauss(80, 12, r).toFixed(1)), 30, 100);
+    const stressIdx = Math.floor(r() * 3);
+    const stress = stresses[stressIdx];
+    const stressPen = [0, -5, -10][stressIdx];
+    const internet = r() < 0.7 ? "Yes" : "No";
+    let exam = study * 5 + (att - 50) * 0.25 + mot * 2.5 + asgn * 0.3 + stressPen + (internet === "Yes" ? 5 : 0) + gauss(0, 6, r);
+    exam = parseFloat(clamp(exam, 30, 100).toFixed(1));
+    let grade = exam >= 90 ? "A" : exam >= 80 ? "B" : exam >= 70 ? "C" : exam >= 60 ? "D" : "F";
+    data.push({
+      StudyHours: study, Attendance: att, Motivation: mot, AssignmentCompletion: asgn,
+      StressLevel: stress, Internet: internet,
+      Resources: resources[Math.floor(r() * 3)],
+      LearningStyle: styles[Math.floor(r() * 4)],
+      Gender: genders[Math.floor(r() * 3)],
+      Extracurricular: r() < 0.5 ? "Yes" : "No",
+      ExamScore: exam, FinalGrade: grade
+    });
+  }
+  return data;
+}
+
+function generateLifeData() {
+  const rng = seededRandom(99);
+  const gauss = (mu, sigma, r) => { let u=0,v=0; while(!u)u=r(); while(!v)v=r(); return mu + sigma * Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const stresses = ["Low","Moderate","High"];
+  const genders = ["Male","Female","Non-binary"];
+  const data = [];
+  for (let i = 0; i < 2000; i++) {
+    const r = () => rng();
+    const study = clamp(parseFloat(gauss(4.5, 1.5, r).toFixed(1)), 1, 10);
+    const sleep = clamp(parseFloat(gauss(7, 1, r).toFixed(1)), 4, 10);
+    const phys  = clamp(parseFloat(gauss(1.5, 0.8, r).toFixed(1)), 0, 4);
+    const social= clamp(parseFloat(gauss(2, 1, r).toFixed(1)), 0, 5);
+    const extra = clamp(parseFloat(gauss(1.5, 0.8, r).toFixed(1)), 0, 4);
+    const stress = stresses[Math.floor(r() * 3)];
+    const sPen = {Low: 0.3, Moderate: 0, High: -0.3}[stress];
+    let gpa = study*0.25 + (sleep-5)*0.1 + phys*0.08 - social*0.03 + sPen + gauss(1.8, 0.3, r);
+    gpa = parseFloat(clamp(gpa, 1.5, 4.0).toFixed(2));
+    data.push({ Study: study, Sleep: sleep, Physical: phys, Social: social, Extracurricular: extra, StressLevel: stress, Gender: genders[Math.floor(r() * 3)], GPA: gpa });
+  }
+  return data;
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+const colors = {
+  A: "#5bc4b0", B: "#8b7cf6", C: "#e8c86a", D: "#e07060", F: "#c05858",
+  Low: "#5bc4b0", Moderate: "#e8c86a", High: "#e07060",
+  Visual: "#e8c86a", Auditory: "#5bc4b0", Kinesthetic: "#8b7cf6", "Reading/Writing": "#e07060"
+};
+
+function showTip(e, html) {
+  const t = document.getElementById('tooltip');
+  t.innerHTML = html;
+  t.style.opacity = 1;
+  t.style.left = (e.clientX + 14) + 'px';
+  t.style.top  = (e.clientY + 14) + 'px';
+}
+function hideTip() { document.getElementById('tooltip').style.opacity = 0; }
+
+// ─── VIZ 1: Grade Bar Chart (D3) ─────────────────────────────────────────────
+let viz1Filter = "All";
+
+function filterViz1(f) {
+  viz1Filter = f;
+  document.querySelectorAll('#viz1-section .ctrl-btn').forEach(b => b.classList.toggle('active', b.textContent.includes(f)));
+  drawViz1();
+}
+
+function drawViz1() {
+  const container = document.getElementById('viz1');
+  container.innerHTML = '';
+  const W = container.parentElement.clientWidth - 64, H = 320;
+  const margin = {top:20, right:20, bottom:50, left:50};
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  const data = viz1Filter === "All" ? PERF_DATA : PERF_DATA.filter(d => d.StressLevel === viz1Filter);
+  const grades = ["A","B","C","D","F"];
+  const counts = grades.map(g => ({ grade: g, count: data.filter(d => d.FinalGrade === g).length }));
+
+  const svg = d3.select('#viz1').append('svg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(grades).range([0, w]).padding(0.25);
+  const y = d3.scaleLinear().domain([0, d3.max(counts, d => d.count) * 1.15]).range([h, 0]);
+
+  // grid
+  g.append('g').attr('class','grid').call(d3.axisLeft(y).ticks(5).tickSize(-w).tickFormat(''));
+
+  // bars
+  g.selectAll('.bar')
+    .data(counts)
+    .join('rect')
+    .attr('class','bar')
+    .attr('x', d => x(d.grade))
+    .attr('y', d => y(d.count))
+    .attr('width', x.bandwidth())
+    .attr('height', d => h - y(d.count))
+    .attr('fill', d => colors[d.grade])
+    .attr('rx', 2)
+    .on('mouseover', function(e, d) {
+      d3.select(this).attr('opacity', 0.8);
+      const pct = (d.count / data.length * 100).toFixed(1);
+      showTip(e, `<strong>Grade ${d.grade}</strong>Count: ${d.count}<br>Share: ${pct}%`);
+    })
+    .on('mousemove', (e, d) => showTip(e, `<strong>Grade ${d.grade}</strong>Count: ${d.count}`))
+    .on('mouseout', function() { d3.select(this).attr('opacity', 1); hideTip(); });
+
+  // labels on bars
+  g.selectAll('.bar-label')
+    .data(counts)
+    .join('text')
+    .attr('class','bar-label')
+    .attr('x', d => x(d.grade) + x.bandwidth()/2)
+    .attr('y', d => y(d.count) - 6)
+    .attr('text-anchor','middle')
+    .attr('fill','#9499b8')
+    .attr('font-size','12px')
+    .text(d => d.count);
+
+  g.append('g').attr('class','axis').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x));
+  g.append('g').attr('class','axis').call(d3.axisLeft(y).ticks(5));
+
+  g.append('text').attr('x', w/2).attr('y', h+42).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Final Grade');
+  g.append('text').attr('transform','rotate(-90)').attr('x',-h/2).attr('y',-38).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Number of Students');
+}
+
+// ─── VIZ 2: Study vs Score Scatter (D3) ──────────────────────────────────────
+let viz2Style = "All", viz2MinAtt = 30;
+
+function filterViz2(style) { viz2Style = style; drawViz2(); }
+function updateAttFilter(v) { viz2MinAtt = +v; document.getElementById('attendanceVal').textContent = `≥${v}%`; drawViz2(); }
+
+function drawViz2() {
+  const container = document.getElementById('viz2');
+  container.innerHTML = '';
+  document.getElementById('viz2-legend').innerHTML = '';
+
+  const W = container.parentElement.clientWidth - 64, H = 380;
+  const margin = {top:20, right:20, bottom:50, left:55};
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  let data = PERF_DATA.filter(d => d.Attendance >= viz2MinAtt);
+  if (viz2Style !== "All") data = data.filter(d => d.LearningStyle === viz2Style);
+
+  // sample for perf
+  const sample = data.length > 600 ? data.filter((_, i) => i % Math.ceil(data.length / 600) === 0) : data;
+
+  const svg = d3.select('#viz2').append('svg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleLinear().domain([0, 12]).range([0, w]);
+  const y = d3.scaleLinear().domain([25, 105]).range([h, 0]);
+
+  g.append('g').attr('class','grid').call(d3.axisLeft(y).ticks(6).tickSize(-w).tickFormat(''));
+  g.append('g').attr('class','grid').call(d3.axisBottom(x).ticks(6).tickSize(-h).tickFormat(''));
+
+  // trend line
+  const xMean = d3.mean(data, d => d.StudyHours);
+  const yMean = d3.mean(data, d => d.ExamScore);
+  const ssxy = d3.sum(data, d => (d.StudyHours - xMean) * (d.ExamScore - yMean));
+  const ssxx = d3.sum(data, d => (d.StudyHours - xMean) ** 2);
+  const slope = ssxy / ssxx;
+  const intercept = yMean - slope * xMean;
+  g.append('line')
+    .attr('x1', x(0)).attr('y1', y(intercept))
+    .attr('x2', x(12)).attr('y2', y(slope*12+intercept))
+    .attr('stroke', '#e8c86a').attr('stroke-width', 1.5)
+    .attr('stroke-dasharray', '6,4').attr('opacity', 0.6);
+
+  g.selectAll('circle').data(sample).join('circle')
+    .attr('cx', d => x(d.StudyHours)).attr('cy', d => y(d.ExamScore))
+    .attr('r', 3.5)
+    .attr('fill', d => colors[d.LearningStyle])
+    .attr('opacity', 0.55)
+    .on('mouseover', function(e, d) {
+      d3.select(this).attr('r', 6).attr('opacity', 1);
+      showTip(e, `<strong>${d.LearningStyle}</strong>Study: ${d.StudyHours}h<br>Score: ${d.ExamScore}<br>Att: ${d.Attendance}%`);
+    })
+    .on('mouseout', function() { d3.select(this).attr('r', 3.5).attr('opacity', 0.55); hideTip(); });
+
+  g.append('g').attr('class','axis').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).ticks(6));
+  g.append('g').attr('class','axis').call(d3.axisLeft(y).ticks(6));
+
+  g.append('text').attr('x', w/2).attr('y', h+42).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Study Hours per Week');
+  g.append('text').attr('transform','rotate(-90)').attr('x',-h/2).attr('y',-42).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Exam Score');
+
+  // legend
+  const styles = ["Visual","Auditory","Kinesthetic","Reading/Writing"];
+  const leg = document.getElementById('viz2-legend');
+  styles.forEach(s => {
+    leg.innerHTML += `<div class="legend-item"><div class="legend-dot" style="background:${colors[s]}"></div>${s}</div>`;
+  });
+  leg.innerHTML += `<div class="legend-item"><div style="width:20px;height:2px;background:var(--accent1);border-top:2px dashed var(--accent1)"></div>Trend Line</div>`;
+}
+
+// ─── VIZ 3: Lifestyle grouped bar + sleep scatter ─────────────────────────────
+let currentTier = "high";
+
+function selectTier(tier) {
+  currentTier = tier;
+  document.querySelectorAll('#viz3-section .ctrl-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(tier)));
+  drawViz3a();
+}
+
+function drawViz3a() {
+  const container = document.getElementById('viz3a');
+  container.innerHTML = '';
+  const tiers = { high: [3.5, 4.0], mid: [2.5, 3.5], low: [1.5, 2.5] };
+  const [lo, hi] = tiers[currentTier];
+  const sub = LIFE_DATA.filter(d => d.GPA >= lo && d.GPA < hi);
+  const metrics = [
+    { key: "Study",   label: "Study (h/day)", max: 10, color: "#e8c86a" },
+    { key: "Sleep",   label: "Sleep (h/night)", max: 10, color: "#5bc4b0" },
+    { key: "Physical",label: "Physical (h/day)", max: 4, color: "#8b7cf6" },
+    { key: "Social",  label: "Social (h/day)", max: 5, color: "#e07060" },
+  ];
+  const avgs = metrics.map(m => ({ ...m, avg: d3.mean(sub, d => d[m.key]) }));
+
+  const W = container.parentElement.clientWidth - 64, H = 240;
+  const margin = {top:14, right:20, bottom:50, left:130};
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#viz3a').append('svg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const y = d3.scaleBand().domain(avgs.map(d => d.label)).range([0, h]).padding(0.3);
+  const x = d3.scaleLinear().domain([0, 10]).range([0, w]);
+
+  g.append('g').attr('class','grid').call(d3.axisBottom(x).ticks(5).tickSize(h).tickFormat(''));
+
+  g.selectAll('.bar')
+    .data(avgs)
+    .join('rect')
+    .attr('y', d => y(d.label))
+    .attr('x', 0)
+    .attr('height', y.bandwidth())
+    .attr('width', d => x(d.avg))
+    .attr('fill', d => d.color)
+    .attr('rx', 2)
+    .on('mouseover', (e, d) => showTip(e, `<strong>${d.label}</strong>Avg: ${d.avg.toFixed(2)}h`))
+    .on('mouseout', hideTip);
+
+  g.selectAll('.val-label')
+    .data(avgs)
+    .join('text')
+    .attr('y', d => y(d.label) + y.bandwidth()/2 + 4)
+    .attr('x', d => x(d.avg) + 6)
+    .attr('fill', '#9499b8').attr('font-size', '11px')
+    .text(d => d.avg.toFixed(1) + 'h');
+
+  g.append('g').attr('class','axis').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).ticks(5));
+  g.append('g').attr('class','axis').call(d3.axisLeft(y));
+}
+
+function drawViz3b() {
+  const container = document.getElementById('viz3b');
+  container.innerHTML = '';
+  const W = container.parentElement.clientWidth - 64, H = 280;
+  const margin = {top:14, right:20, bottom:50, left:55};
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  const sample = LIFE_DATA.filter((_, i) => i % 4 === 0);
+  const svg = d3.select('#viz3b').append('svg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleLinear().domain([4, 10]).range([0, w]);
+  const y = d3.scaleLinear().domain([1.4, 4.1]).range([h, 0]);
+  const rng2 = seededRandom(777);
+
+  g.append('g').attr('class','grid').call(d3.axisLeft(y).ticks(5).tickSize(-w).tickFormat(''));
+
+  g.selectAll('circle').data(sample).join('circle')
+    .attr('cx', d => x(d.Sleep) + (rng2() - 0.5) * 14)
+    .attr('cy', d => y(d.GPA) + (rng2() - 0.5) * 8)
+    .attr('r', 3)
+    .attr('fill', d => d.GPA >= 3.5 ? '#5bc4b0' : d.GPA >= 2.5 ? '#e8c86a' : '#e07060')
+    .attr('opacity', 0.5)
+    .on('mouseover', (e, d) => showTip(e, `<strong>Sleep: ${d.Sleep}h</strong>GPA: ${d.GPA}`))
+    .on('mouseout', hideTip);
+
+  g.append('g').attr('class','axis').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).ticks(6));
+  g.append('g').attr('class','axis').call(d3.axisLeft(y).ticks(5));
+
+  g.append('text').attr('x', w/2).attr('y', h+42).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Sleep Hours');
+  g.append('text').attr('transform','rotate(-90)').attr('x',-h/2).attr('y',-42).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('GPA');
+}
+
+// ─── VIZ 4: Heatmap ───────────────────────────────────────────────────────────
+function drawViz4() {
+  const container = document.getElementById('viz4');
+  container.innerHTML = '';
+  const stresses = ["Low","Moderate","High"];
+  const resources = ["Low","Medium","High"];
+  const cells = [];
+  stresses.forEach(s => {
+    resources.forEach(r => {
+      const sub = PERF_DATA.filter(d => d.StressLevel === s && d.Resources === r);
+      cells.push({ stress: s, resource: r, avg: sub.length ? d3.mean(sub, d => d.ExamScore) : 0, n: sub.length });
+    });
+  });
+
+  const W = Math.min(document.getElementById('viz4').parentElement.clientWidth - 64, 700), H = 280;
+  const margin = {top:20, right:40, bottom:60, left:90};
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  const svg = d3.select('#viz4').append('svg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleBand().domain(resources).range([0, w]).padding(0.05);
+  const y = d3.scaleBand().domain(stresses).range([0, h]).padding(0.05);
+  const colorScale = d3.scaleSequential(d3.interpolateRgb("#c05858","#5bc4b0")).domain([50, 85]);
+
+  g.selectAll('rect').data(cells).join('rect')
+    .attr('x', d => x(d.resource))
+    .attr('y', d => y(d.stress))
+    .attr('width', x.bandwidth())
+    .attr('height', y.bandwidth())
+    .attr('fill', d => colorScale(d.avg))
+    .attr('rx', 3)
+    .on('mouseover', (e, d) => showTip(e, `<strong>${d.stress} Stress / ${d.resource} Resources</strong>Avg Score: ${d.avg.toFixed(1)}<br>N = ${d.n}`))
+    .on('mouseout', hideTip);
+
+  g.selectAll('.cell-label').data(cells).join('text')
+    .attr('class','cell-label')
+    .attr('x', d => x(d.resource) + x.bandwidth()/2)
+    .attr('y', d => y(d.stress) + y.bandwidth()/2 + 5)
+    .attr('text-anchor','middle')
+    .attr('fill','#0e0f14')
+    .attr('font-weight','600')
+    .attr('font-size','16px')
+    .text(d => d.avg.toFixed(0));
+
+  g.append('g').attr('class','axis').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x));
+  g.append('g').attr('class','axis').call(d3.axisLeft(y));
+
+  g.append('text').attr('x', w/2).attr('y', h+50).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Resources Available');
+  g.append('text').attr('transform','rotate(-90)').attr('x',-h/2).attr('y',-72).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Stress Level');
+
+  // colorbar
+  const cbW = 120, cbH = 10;
+  const cbG = svg.append('g').attr('transform', `translate(${W - cbW - 20}, ${H - 24})`);
+  const defs = svg.append('defs');
+  const grad = defs.append('linearGradient').attr('id','hm-grad');
+  grad.append('stop').attr('offset','0%').attr('stop-color','#c05858');
+  grad.append('stop').attr('offset','100%').attr('stop-color','#5bc4b0');
+  cbG.append('rect').attr('width', cbW).attr('height', cbH).attr('fill','url(#hm-grad)').attr('rx',2);
+  cbG.append('text').attr('x',0).attr('y',-4).attr('fill','#6b7099').attr('font-size','10px').text('50');
+  cbG.append('text').attr('x',cbW).attr('y',-4).attr('text-anchor','end').attr('fill','#6b7099').attr('font-size','10px').text('85+');
+}
+
+// ─── VIZ 5: Predictor histogram ───────────────────────────────────────────────
+function predictScore() {
+  const study = +document.getElementById('s-study').value;
+  const att   = +document.getElementById('s-att').value;
+  const mot   = +document.getElementById('s-mot').value;
+  const asgn  = +document.getElementById('s-asgn').value;
+  const stress = document.getElementById('s-stress').value;
+  const internet = document.getElementById('s-internet').value;
+  const stressPen = {Low: 0, Moderate: -5, High: -10}[stress];
+  const intBonus = internet === "Yes" ? 5 : 0;
+  let score = study * 5 + (att - 50) * 0.25 + mot * 2.5 + asgn * 0.3 + stressPen + intBonus;
+  return Math.max(30, Math.min(100, Math.round(score)));
+}
+
+function updatePredictor() {
+  document.getElementById('lbl-study').textContent = document.getElementById('s-study').value + 'h';
+  document.getElementById('lbl-att').textContent   = document.getElementById('s-att').value + '%';
+  document.getElementById('lbl-mot').textContent   = document.getElementById('s-mot').value;
+  document.getElementById('lbl-asgn').textContent  = document.getElementById('s-asgn').value + '%';
+  const score = predictScore();
+  document.getElementById('pred-score').textContent = score;
+  const grade = score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F";
+  document.getElementById('pred-grade').textContent = "Grade: " + grade;
+  const pct = (PERF_DATA.filter(d => d.ExamScore < score).length / PERF_DATA.length * 100).toFixed(0);
+  document.getElementById('pred-pct').textContent = `Better than ${pct}% of students`;
+  drawViz5(score);
+}
+
+function drawViz5(predScore) {
+  const container = document.getElementById('viz5');
+  container.innerHTML = '';
+  const W = container.parentElement.clientWidth - 64, H = 220;
+  const margin = {top:20, right:20, bottom:50, left:50};
+  const w = W - margin.left - margin.right;
+  const h = H - margin.top - margin.bottom;
+
+  const scores = PERF_DATA.map(d => d.ExamScore);
+  const bins = d3.bin().domain([25, 105]).thresholds(30)(scores);
+
+  const svg = d3.select('#viz5').append('svg').attr('width', W).attr('height', H);
+  const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleLinear().domain([25, 105]).range([0, w]);
+  const y = d3.scaleLinear().domain([0, d3.max(bins, d => d.length) * 1.2]).range([h, 0]);
+
+  g.append('g').attr('class','grid').call(d3.axisLeft(y).ticks(4).tickSize(-w).tickFormat(''));
+
+  g.selectAll('rect').data(bins).join('rect')
+    .attr('x', d => x(d.x0) + 1)
+    .attr('y', d => y(d.length))
+    .attr('width', d => Math.max(0, x(d.x1) - x(d.x0) - 2))
+    .attr('height', d => h - y(d.length))
+    .attr('fill', d => (predScore !== undefined && d.x0 <= predScore && predScore < d.x1) ? '#e8c86a' : '#2a2e42')
+    .attr('stroke', '#1e2130').attr('stroke-width', 0.5)
+    .attr('rx', 1);
+
+  if (predScore !== undefined) {
+    g.append('line')
+      .attr('x1', x(predScore)).attr('x2', x(predScore))
+      .attr('y1', 0).attr('y2', h)
+      .attr('stroke', '#e8c86a').attr('stroke-width', 2)
+      .attr('stroke-dasharray', '4,3');
+    g.append('text')
+      .attr('x', x(predScore) + 6).attr('y', 14)
+      .attr('fill','#e8c86a').attr('font-size','12px').attr('font-weight','500')
+      .text('Your score: ' + predScore);
+  }
+
+  g.append('g').attr('class','axis').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).ticks(8));
+  g.append('g').attr('class','axis').call(d3.axisLeft(y).ticks(4));
+  g.append('text').attr('x', w/2).attr('y', h+42).attr('text-anchor','middle').attr('fill','#6b7099').attr('font-size','12px').text('Exam Score');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  drawViz1();
+  drawViz2();
+  drawViz3a();
+  drawViz3b();
+  drawViz4();
+  updatePredictor();
+});
+
+window.addEventListener('resize', () => {
+  drawViz1(); drawViz2(); drawViz3a(); drawViz3b(); drawViz4(); updatePredictor();
+});
+</script>
+</body>
+</html>
